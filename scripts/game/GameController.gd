@@ -214,6 +214,13 @@ func _play_card(card_data: CardDef, card_view: CardView) -> void:
 		await morph_resolver._show_origami_choice_ui(card_data)
 	
 	
+	# Clear every disable/lock flag BEFORE computing rest positions, so the
+	# slide below targets the un-disabled (up) position and un-darkens in the
+	# same tween — otherwise a second tween fights it and the cards glitch.
+	_state.has_disabled_player_type = false
+	_clear_drawn_card_locks()
+	hand_view.clear_disabled_flags()
+
 	# Smoothly slide and re-balance remaining cards in hand
 	var rem_count := hand_view.card_views.size()
 	if rem_count > 0:
@@ -225,10 +232,8 @@ func _play_card(card_data: CardDef, card_view: CardView) -> void:
 				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			slide_tween.tween_property(cv, "rotation_degrees", cv.base_rotation_degrees, 0.3) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-	_state.has_disabled_player_type = false
-	_clear_drawn_card_locks()
-	hand_view.set_disabled_type(false, _state.disabled_player_type)
+			slide_tween.tween_property(cv, "modulate", Color.WHITE, 0.3) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if not _pending_enemy_card or not is_instance_valid(_enemy_preview_view):
 		await _prepare_enemy_card()
 	var enemy_card := _pending_enemy_card

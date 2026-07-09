@@ -116,6 +116,15 @@ func set_disabled_type(has_disabled_type: bool, disabled_type: CardDef.CardType)
 	_disabled_type = disabled_type
 	_apply_disabled_visuals(true)
 
+# Clears the disabled/locked FLAGS on every card without touching position or
+# modulate. Lets a caller re-enable cards and then animate the un-darken and
+# slide in a single tween, avoiding two competing position tweens.
+func clear_disabled_flags() -> void:
+	_has_disabled_type = false
+	for card in card_views:
+		card.disabled_visual = false
+		card.set_drag_enabled(_dragging_enabled)
+
 func set_dragging_enabled(enabled: bool, excluded_card: CardView = null) -> void:
 	_dragging_enabled = enabled
 	for card in card_views:

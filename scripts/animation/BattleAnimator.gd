@@ -280,7 +280,9 @@ func _animate_card_draw(
 	var movement := create_tween()
 	if delay > 0.0:
 		movement.tween_interval(delay)
-	movement.tween_property(drawn_card, "position", drawn_card.base_position, 0.58) \
+	# Rest position accounts for the disabled/locked down-offset, so a cursed
+	# fresh draw animates straight to its final spot instead of snapping later.
+	movement.tween_property(drawn_card, "position", drawn_card.get_rest_position(), 0.58) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	movement.parallel().tween_property(drawn_card, "scale:y", 1.0, 0.58) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
