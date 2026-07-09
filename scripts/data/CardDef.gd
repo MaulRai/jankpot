@@ -16,6 +16,10 @@ enum CardType { ROCK, PAPER, SCISSORS }
 @export var is_basic: bool = true
 @export var is_skip: bool = false
 @export var temporarily_disabled: bool = false
+# Transient, one-turn play lock (e.g. Mad Hatter's "curse of the fresh draw").
+# Deliberately NOT @export: it must not persist to .tres, survive save/reload,
+# or be carried by copy() (duplicate() only copies exported vars).
+var locked_this_turn := false
 
 func copy() -> CardDef:
 	return duplicate(true) as CardDef

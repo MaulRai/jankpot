@@ -227,6 +227,7 @@ func _play_card(card_data: CardDef, card_view: CardView) -> void:
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	_state.has_disabled_player_type = false
+	_clear_drawn_card_locks()
 	hand_view.set_disabled_type(false, _state.disabled_player_type)
 	if not _pending_enemy_card or not is_instance_valid(_enemy_preview_view):
 		await _prepare_enemy_card()
@@ -407,12 +408,29 @@ func _refill_hand_or_give_skip() -> void:
 		hand_view.set_disabled_type(_state.has_disabled_player_type, _state.disabled_player_type)
 		_animator.update_pile_visuals()
 		return
+	var hand_size_before := deck_manager.hand.size()
 	await _animator.refill_hand()
+	if _boss_locks_draws():
+		# The Mad Hatter curses every card the player draws after the opening
+		# hand: newly-drawn cards (appended to the tail) lock for one turn.
+		for index in range(hand_size_before, deck_manager.hand.size()):
+			deck_manager.hand[index].locked_this_turn = true
+		hand_view.set_disabled_type(_state.has_disabled_player_type, _state.disabled_player_type)
+
+
+func _boss_locks_draws() -> bool:
+	return bool(enemy_controller.current_enemy.get("disables_drawn_card", false))
+
+
+func _clear_drawn_card_locks() -> void:
+	for card in deck_manager.hand:
+		if card:
+			card.locked_this_turn = false
 
 
 func _player_has_valid_move() -> bool:
 	for card in deck_manager.hand:
-		if not card or card.temporarily_disabled or card.is_skip:
+		if not card or card.temporarily_disabled or card.is_skip or card.locked_this_turn:
 			continue
 		if _state.has_disabled_player_type and card.card_type == _state.disabled_player_type:
 			continue
@@ -490,7 +508,7 @@ func _has_hatter_slip(cards: Array[CardDef], excluded_card: CardDef) -> bool:
 
 func _select_stage_enemy(upgrade_count: int) -> Dictionary:
 	# DEBUG: force every stage to spawn the Hatter Mimic. Remove when done.
-	return enemy_controller.select_enemy("iron_tortoise", upgrade_count)
+	return enemy_controller.select_enemy("mad_hatter", upgrade_count)
 	var enemy_id := RunConfigData.enemy_id_for_stage(stage_number)
 	if enemy_id.is_empty():
 		return enemy_controller.select_random_non_boss(upgrade_count)

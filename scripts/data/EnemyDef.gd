@@ -8,6 +8,9 @@ extends Resource
 @export_file("*.png") var icon_path: String
 @export var is_boss := false
 @export var strategy_id: String
+# When true, this rival locks each card the player draws after their opening
+# hand for one turn (reuses the mist-veil disabled visual). See GameController.
+@export var disables_drawn_card := false
 
 
 func to_dictionary() -> Dictionary:
@@ -21,4 +24,6 @@ func to_dictionary() -> Dictionary:
 	}
 	if is_boss:
 		data["is_boss"] = true
+	if disables_drawn_card:
+		data["disables_drawn_card"] = true
 	return data

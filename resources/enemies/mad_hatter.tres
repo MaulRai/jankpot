@@ -4,8 +4,9 @@
 script = ExtResource("1")
 id = "mad_hatter"
 display_name = "Mad Hatter"
-description = "Changes rules every 3 clashes."
-rule = "Cycles chaos, mirror, counter, and Paper modes"
+description = "Wears a false face — {face}?"
+rule = "False face, and every card you draw is cursed for a turn"
 icon_path = "res://assets/icon/enemy/mad-hatter.png"
 is_boss = true
 strategy_id = "mad_hatter"
+disables_drawn_card = true

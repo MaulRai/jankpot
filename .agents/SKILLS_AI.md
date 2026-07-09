@@ -111,11 +111,9 @@ These AI types adjust their play weights based on the player's last action, prev
 - **Logic:** Follows a strict turn cycle. It prefers the type matching `(turn_count % 3)` (0 = Rock, 1 = Paper, 2 = Scissors) with `75%` weight, and other types with `12.5%`.
 
 #### `mad_hatter` (Mad Hatter Boss)
-- **Behavior:** Cycles through three obsessions, holding each for 6 turns.
-- **Logic:** Changes phases in a 3-phase cycle (`(turn_count / 6) % 3`):
-  - **Phase 0 (self-chase):** Favours the type that *beats its own last played card* (`65%`), spiralling Rock → Paper → Scissors on its own. Falls back to balanced on turn 1 when it has no prior card.
-  - **Phase 1:** Mirrors the player's last played card type (`60%`).
-  - **Phase 2:** Counters the player's last played card type (`65%`).
+- **Behavior:** Deceptive advertiser (identical card-play to `hatter_mimic`) with a signature draw-lock passive.
+- **Card-play logic:** Advertises a random face weapon on its status at battle start, but splits its play weight equally (`46%` each) between that advertised type and the type that *counters* it (`8%` to the third). The strategy delegates to the shared `_hatter_mimic()` evaluator; `advertised_face()` returns its face so the dossier shows `{face}`.
+- **Boss passive (draw-lock):** Every card the player draws *after* their opening hand is locked for one turn — greyed-out and un-playable, reusing the mist-veil disabled visual. The opening 3 starting cards are exempt. Driven by the `disables_drawn_card` flag on `EnemyDef`; the lock is a transient `locked_this_turn` flag on the drawn `CardDef`, set during the post-turn refill and cleared at the next turn's resolve.
 
 #### `hatter_mimic`
 - **Behavior:** Deceptive advertiser.
@@ -145,7 +143,7 @@ For training AI agents to defeat these strategies:
 | `rock_bias` | Play **Paper** heavy. |
 | `iron_tortoise` (healthy) | It counters your *most-played / most-held* type. Throw against your own habit — play the type that beats what it expects, i.e. the counter to the counter of your dominant type. When you drop it to **HP ≤ 3**, it reverts to heavy Rock — punish with **Paper**. |
 | `paper_bias` | Play **Scissors** heavy. |
-| `mad_hatter` (Phase 0, self-chase) | Its next throw beats its own last card. Beat *that*: play what loses to its last card. |
+| `mad_hatter` | Same as `hatter_mimic` — play the counter to their counter (beats both the advertised face and its counter). Plan a turn ahead: each freshly-drawn card is locked, so rely on your two retained cards. |
 | `scissors_bias` / `guillotine_duke` | Play **Rock** heavy. Avoid Paper when Duke prepares. |
 | `dice_imp` / `avoid_last` | Predict that the enemy will *not* repeat its last card type. |
 | `echo` / `blood_magpie` | If the enemy lost, expect them to play the same card. Play the counter to it. |

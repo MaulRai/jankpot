@@ -16,7 +16,7 @@ func reset() -> void:
 # The weapon a mimic-style rival advertises this battle, or -1 if the strategy
 # has no advertised face. Picked once and kept stable for the whole battle.
 func advertised_face(strategy_id: String) -> int:
-	if strategy_id == "hatter_mimic":
+	if strategy_id == "hatter_mimic" or strategy_id == "mad_hatter":
 		return _ensure_hatter_face()
 	return -1
 
@@ -62,7 +62,7 @@ func weights(strategy_id: String, context: RefCounted) -> Array[float]:
 		"blood_magpie":
 			return _blood_magpie(context)
 		"mad_hatter":
-			return _mad_hatter(context)
+			return _hatter_mimic()
 		"iron_tortoise":
 			return _iron_tortoise(context)
 		"guillotine_duke":
@@ -223,24 +223,6 @@ func _ensure_hatter_face() -> int:
 	if _hatter_face < 0:
 		_hatter_face = randi_range(0, 2)
 	return _hatter_face
-
-
-func _mad_hatter(context: RefCounted) -> Array[float]:
-	# Three obsessions, each gripping the Hatter for six clashes before the next
-	# one takes hold.
-	match (context.clash_count / 6) % 3:
-		0:
-			# Chases its own tail: every throw beats the weapon it just played,
-			# spiralling Rock -> Paper -> Scissors -> Rock all on its own.
-			if context.has_enemy_last_type:
-				return _with_preference(_counter_of(context.enemy_last_type), 65.0, 17.5)
-		1:
-			if context.has_player_last_type:
-				return _with_preference(context.player_last_type, 60.0, 20.0)
-		2:
-			if context.has_player_last_type:
-				return _with_preference(_counter_of(context.player_last_type), 65.0, 17.5)
-	return _balanced()
 
 
 func _available_upgraded_types(cards: Array[CardDef]) -> Array[int]:

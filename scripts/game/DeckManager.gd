@@ -150,6 +150,8 @@ func _is_playable_candidate(
 ) -> bool:
 	if not card or card.temporarily_disabled or card.is_skip:
 		return false
+	if card.locked_this_turn:
+		return false
 	if has_disabled_type and card.card_type == disabled_type:
 		return false
 	return true

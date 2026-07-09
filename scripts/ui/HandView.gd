@@ -164,8 +164,10 @@ func _apply_disabled_visuals(animate: bool) -> void:
 func _apply_card_disabled_visual(card: CardView, animate: bool) -> void:
 	if not card.card_data:
 		return
-	var is_disabled := _has_disabled_type \
+	var type_disabled := _has_disabled_type \
 		and not card.card_data.is_skip \
 		and card.card_data.card_type == _disabled_type
+	# A freshly-drawn card cursed by the Mad Hatter is locked for the turn too.
+	var is_disabled := type_disabled or card.card_data.locked_this_turn
 	card.set_disabled_visual(is_disabled, animate)
 	card.set_drag_enabled(_dragging_enabled and not is_disabled)
