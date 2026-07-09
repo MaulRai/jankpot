@@ -99,7 +99,7 @@ func temporarily_remove(card: CardDef) -> void:
 func shuffle_draw_pile() -> void:
 	draw_pile.shuffle()
 
-func draw_until_full(hand_size: int) -> void:
+func draw_until_full(hand_size: int, lock_new_draws := false) -> void:
 	while hand.size() < hand_size:
 		if draw_pile.is_empty():
 			reshuffle_discard_if_needed()
@@ -108,6 +108,9 @@ func draw_until_full(hand_size: int) -> void:
 		var card: CardDef = draw_pile.pop_back()
 		if card.temporarily_disabled:
 			continue
+		# Flag the curse before the card's view exists, so it renders disabled
+		# from the first frame (matching mist veil) instead of flashing bright.
+		card.locked_this_turn = lock_new_draws
 		hand.append(card)
 	emit_signal("hand_changed")
 	emit_signal("draw_pile_changed")

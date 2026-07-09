@@ -92,12 +92,12 @@ func flip_card(card_view: CardView, revealed_data: CardDef) -> void:
 	await open.finished
 
 
-func refill_hand() -> void:
+func refill_hand(lock_new_draws := false) -> void:
 	if deck_manager.draw_pile.is_empty() and not deck_manager.discard_pile.is_empty():
 		deck_manager.reshuffle_discard_if_needed()
 		await animate_pile_rebuild()
 	var previous_size: int = hand_view.card_views.size()
-	deck_manager.draw_until_full(hand_view.hand_size)
+	deck_manager.draw_until_full(hand_view.hand_size, lock_new_draws)
 	var final_size: int = deck_manager.hand.size()
 	hand_view.prepare_layout(final_size)
 	var last_finished: Signal

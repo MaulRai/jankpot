@@ -270,7 +270,7 @@ func _play_card(card_data: CardDef, card_view: CardView) -> void:
 	if player_hp <= 0 or enemy_hp <= 0:
 		_end_battle()
 		return
-	await _refill_hand_or_give_skip()
+	await _refill_hand_or_give_skip(_boss_locks_draws())
 	await _prepare_enemy_card()
 	_is_animating = false
 	turn_count += 1
@@ -387,7 +387,7 @@ func _ensure_player_skip_if_needed() -> void:
 	deck_manager.ensure_skip_card()
 
 
-func _refill_hand_or_give_skip() -> void:
+func _refill_hand_or_give_skip(lock_new_draws := false) -> void:
 	if _state.velvet_gloves_skip_draw:
 		_state.velvet_gloves_skip_draw = false
 		hand_view.prepare_layout(deck_manager.hand.size())
@@ -408,14 +408,7 @@ func _refill_hand_or_give_skip() -> void:
 		hand_view.set_disabled_type(_state.has_disabled_player_type, _state.disabled_player_type)
 		_animator.update_pile_visuals()
 		return
-	var hand_size_before := deck_manager.hand.size()
-	await _animator.refill_hand()
-	if _boss_locks_draws():
-		# The Mad Hatter curses every card the player draws after the opening
-		# hand: newly-drawn cards (appended to the tail) lock for one turn.
-		for index in range(hand_size_before, deck_manager.hand.size()):
-			deck_manager.hand[index].locked_this_turn = true
-		hand_view.set_disabled_type(_state.has_disabled_player_type, _state.disabled_player_type)
+	await _animator.refill_hand(lock_new_draws)
 
 
 func _boss_locks_draws() -> bool:
