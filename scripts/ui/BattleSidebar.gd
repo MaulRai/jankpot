@@ -28,7 +28,7 @@ const STRATEGY_DETAILS := {
 	"fog_witch": "Rotates its favoured weapon every 3 clashes, keeping its true pattern hidden in the fog.",
 	"ledger": "A methodical accountant working a fixed loop. Rock, then Paper, then Scissors. It usually sticks to the count...",
 	"blood_magpie": "After a loss it fixates, throwing the same weapon it just lost with over and over.",
-	"mad_hatter": "Wears a false face: it advertises {face}, yet truly splits its throws between {face} and the {counter} that beats it. Worse, its madness curses every card you draw — each freshly-drawn card is locked for one turn.",
+	"mad_hatter": "Wears a false face: it advertises {face}, yet truly splits its throws between {face} and the {counter} that beats it. And whenever it beats you in a clash, your next draw will be disabled for one turn.",
 	"iron_tortoise": "A patient tactician that studies your habits and the cards you have left, then throws the weapon to beat your likeliest pick. Wounded (HP 3 or less), it panics and turtles up behind heavy Rock.",
 	"guillotine_duke": "A Scissors duelist that punishes Paper especially — expect blades when you show paper.",
 	"hatter_mimic": "Wears a false face. It advertises {face}, yet truly splits its throws between {face} and the {counter} that beats it. The pattern it shows you is only half the story.",

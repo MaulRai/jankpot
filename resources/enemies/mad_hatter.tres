@@ -4,8 +4,8 @@
 script = ExtResource("1")
 id = "mad_hatter"
 display_name = "Mad Hatter"
-description = "Wears a false face — {face}?"
-rule = "False face, and every card you draw is cursed for a turn"
+description = "Often plays {face}? Disables a card on win"
+rule = "False face; lose a clash and your next draw is cursed for a turn"
 icon_path = "res://assets/icon/enemy/mad-hatter.png"
 is_boss = true
 strategy_id = "mad_hatter"

@@ -275,7 +275,10 @@ func _play_card(card_data: CardDef, card_view: CardView) -> void:
 	if player_hp <= 0 or enemy_hp <= 0:
 		_end_battle()
 		return
-	await _refill_hand_or_give_skip(_boss_locks_draws())
+	# The Mad Hatter only curses your fresh draw as punishment for a clash you
+	# just lost; win or draw and the next draw is normal.
+	var curse_draw := _boss_locks_draws() and result == BattleResolver.Result.LOSE
+	await _refill_hand_or_give_skip(curse_draw)
 	await _prepare_enemy_card()
 	_is_animating = false
 	turn_count += 1
