@@ -149,7 +149,7 @@ func _populate_shop() -> void:
 		"pack_id":     "basic",
 	}))
 	_offers_grid.add_child(_create_offer({
-		"name":        "Premium Pack",
+		"name":        "Premium Weapon Pack",
 		"price":       15,
 		"description": "A finer pack that always reveals an unusual or rare weapon.",
 		"texture":     PREMIUM_PACK_TEXTURE,

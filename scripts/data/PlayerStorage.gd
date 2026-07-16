@@ -28,6 +28,7 @@ static var _selected_consumable_ids: Array[String] = []
 static var _saved_run: Dictionary = {}
 static var _purchased_item_ids: Array[String] = []
 static var _shop_reset_block: int = -1
+static var _shown_tutorial := false
 
 
 static func ensure_loaded() -> void:
@@ -55,6 +56,7 @@ static func ensure_loaded() -> void:
 	for item in raw_purchased:
 		_purchased_item_ids.append(str(item))
 	_shop_reset_block = int(data.get("shop_reset_block", -1))
+	_shown_tutorial = bool(data.get("shown_tutorial", false))
 
 	_weapon_ids.clear()
 	var raw_weapons: Array = data.get("weapons", [])
@@ -105,6 +107,7 @@ static func save() -> void:
 		"saved_run": _saved_run,
 		"purchased_item_ids": _purchased_item_ids,
 		"shop_reset_block": _shop_reset_block,
+		"shown_tutorial": _shown_tutorial,
 	}))
 
 
@@ -310,6 +313,7 @@ static func _set_default_inventory() -> void:
 	_consumable_counts.clear()
 	_purchased_item_ids.clear()
 	_shop_reset_block = -1
+	_shown_tutorial = false
 
 
 static func _normalize_selected_weapon_indices() -> void:
@@ -384,4 +388,15 @@ static func mark_item_purchased(item_id: String, current_block: int) -> void:
 		_purchased_item_ids.clear()
 	if item_id not in _purchased_item_ids:
 		_purchased_item_ids.append(item_id)
+	save()
+
+
+static func has_shown_tutorial() -> bool:
+	ensure_loaded()
+	return _shown_tutorial
+
+
+static func mark_tutorial_shown() -> void:
+	ensure_loaded()
+	_shown_tutorial = true
 	save()

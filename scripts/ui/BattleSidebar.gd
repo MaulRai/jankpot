@@ -2,6 +2,7 @@ class_name BattleSidebar
 extends Panel
 
 signal pause_requested
+signal help_requested
 
 const MAX_HEALTH := 6
 const BUTTON_HOVER_SCALE := Vector2(1.04, 1.04)
@@ -58,6 +59,7 @@ const TYPE_COLORS := [
 @onready var trial_value: Label = %TrialValue
 @onready var clash_value: Label = %ClashValue
 @onready var pause_button: Button = %PauseButton
+@onready var help_button: Button = %HelpButton
 @onready var money_display: Control = %MoneyDisplay
 @onready var money_label: Label = %MoneyLabel
 
@@ -97,6 +99,17 @@ func _ready() -> void:
 		_play_sfx("click")
 		pause_requested.emit()
 	)
+	
+	help_button.pivot_offset = help_button.size * 0.5
+	help_button.resized.connect(func() -> void: help_button.pivot_offset = help_button.size * 0.5)
+	help_button.mouse_entered.connect(_tween_help_button.bind(BUTTON_HOVER_SCALE, 0.12))
+	help_button.mouse_exited.connect(_on_help_button_mouse_exited)
+	help_button.button_down.connect(_tween_help_button.bind(BUTTON_PRESS_SCALE, 0.06))
+	help_button.button_up.connect(_on_help_button_up)
+	help_button.pressed.connect(func() -> void:
+		_play_sfx("click")
+		help_requested.emit()
+	)
 	_build_info_overlay()
 	info_button.pressed.connect(_on_info_pressed)
 	info_button.mouse_entered.connect(func() -> void:
@@ -130,6 +143,25 @@ func _tween_pause_button(target_scale: Vector2, duration: float) -> void:
 		_pause_button_tween.kill()
 	_pause_button_tween = create_tween()
 	_pause_button_tween.tween_property(pause_button, "scale", target_scale, duration) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+var _help_button_tween: Tween
+
+func _on_help_button_mouse_exited() -> void:
+	if help_button.button_pressed:
+		return
+	_tween_help_button(Vector2.ONE, 0.12)
+
+func _on_help_button_up() -> void:
+	var target_scale := BUTTON_HOVER_SCALE if help_button.is_hovered() else Vector2.ONE
+	_tween_help_button(target_scale, 0.1)
+
+func _tween_help_button(target_scale: Vector2, duration: float) -> void:
+	if _help_button_tween and _help_button_tween.is_valid():
+		_help_button_tween.kill()
+	_help_button_tween = create_tween()
+	_help_button_tween.tween_property(help_button, "scale", target_scale, duration) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func set_progress(trial_current: int, trial_total: int, clash: int) -> void:
@@ -497,7 +529,7 @@ func _build_info_overlay() -> void:
 	content.offset_left = 52.0
 	content.offset_top = 40.0
 	content.offset_right = -52.0
-	content.offset_bottom = -88.0
+	content.offset_bottom = -112.0
 	content.add_theme_constant_override("separation", 10)
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	window.add_child(content)
@@ -512,9 +544,9 @@ func _make_info_close_button() -> PixelFramePanel:
 	frame.custom_minimum_size = Vector2(150.0, 52.0)
 	frame.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	frame.offset_left = -75.0
-	frame.offset_top = -70.0
+	frame.offset_top = -100.0
 	frame.offset_right = 75.0
-	frame.offset_bottom = -18.0
+	frame.offset_bottom = -48.0
 	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	frame.base_tint = Color(0.12, 0.07, 0.12, 1.0)
 	frame.frame_outline_tint = Color(1.0, 0.86, 0.42, 1.0)

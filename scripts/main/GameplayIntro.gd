@@ -30,6 +30,7 @@ func _ready() -> void:
 	_game_controller.battle_ended.connect(_on_battle_ended)
 	_game_controller.boss_victory.connect(_on_boss_victory)
 	_sidebar.pause_requested.connect(_pause_game)
+	_sidebar.help_requested.connect(_on_help_requested)
 	_pause_overlay.resume_requested.connect(_resume_game)
 	_pause_overlay.main_menu_requested.connect(_go_to_main_menu)
 	_pause_overlay.try_again_requested.connect(_try_again)
@@ -138,7 +139,13 @@ func _play_intro() -> void:
 			.set_delay(0.12) \
 			.set_trans(Tween.TRANS_QUAD) \
 			.set_ease(Tween.EASE_OUT)
-	tween.finished.connect(_transition_cover.hide)
+	tween.finished.connect(func() -> void:
+		_transition_cover.hide()
+		if not PlayerStorageData.has_shown_tutorial():
+			get_tree().paused = true
+			await _pause_overlay.open_help()
+			PlayerStorageData.mark_tutorial_shown()
+	)
 
 
 func _slide_to(
@@ -152,3 +159,10 @@ func _slide_to(
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_CUBIC) \
 		.set_ease(Tween.EASE_OUT)
+
+
+func _on_help_requested() -> void:
+	if _defeat_active or get_tree().paused or _pause_overlay.is_open():
+		return
+	get_tree().paused = true
+	await _pause_overlay.open_help()
