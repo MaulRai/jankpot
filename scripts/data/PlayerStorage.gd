@@ -25,7 +25,10 @@ static var _selected_weapon_indices: Array[int] = []
 static var _run_weapon_indices: Array[int] = []
 static var _consumable_counts: Dictionary = {}
 static var _selected_consumable_ids: Array[String] = []
-static var _saved_run: Dictionary = {}
+static var _campaign_saved_run: Dictionary = {}
+static var _arcade_saved_run: Dictionary = {}
+static var _active_mode: String = "campaign"
+static var _arcade_run_money := 0
 static var _purchased_item_ids: Array[String] = []
 static var _shop_reset_block: int = -1
 static var _shown_tutorial := false
@@ -50,6 +53,10 @@ static func ensure_loaded() -> void:
 		return
 
 	_money = maxi(0, int(data.get("money", 0)))
+	_arcade_run_money = maxi(0, int(data.get("arcade_run_money", 0)))
+	_active_mode = str(data.get("active_mode", "campaign"))
+	_campaign_saved_run = data.get("campaign_saved_run", {})
+	_arcade_saved_run = data.get("arcade_saved_run", {})
 	
 	_purchased_item_ids.clear()
 	var raw_purchased: Array = data.get("purchased_item_ids", [])
@@ -78,11 +85,6 @@ static func ensure_loaded() -> void:
 	for raw_id in raw_selected_consumables:
 		_selected_consumable_ids.append(str(raw_id))
 
-	_saved_run.clear()
-	var raw_saved_run = data.get("saved_run", null)
-	if typeof(raw_saved_run) == TYPE_DICTIONARY:
-		_saved_run = (raw_saved_run as Dictionary).duplicate(true)
-
 	_run_weapon_indices.clear()
 	var raw_run_weapons: Array = data.get("run_weapon_indices", [])
 	for raw_idx in raw_run_weapons:
@@ -99,12 +101,15 @@ static func save() -> void:
 		return
 	file.store_string(JSON.stringify({
 		"money": _money,
+		"arcade_run_money": _arcade_run_money,
+		"active_mode": _active_mode,
 		"weapons": _weapon_ids,
 		"selected_weapon_indices": _selected_weapon_indices,
 		"run_weapon_indices": _run_weapon_indices,
 		"consumables": _consumable_counts,
 		"selected_consumables": _selected_consumable_ids,
-		"saved_run": _saved_run,
+		"campaign_saved_run": _campaign_saved_run,
+		"arcade_saved_run": _arcade_saved_run,
 		"purchased_item_ids": _purchased_item_ids,
 		"shop_reset_block": _shop_reset_block,
 		"shown_tutorial": _shown_tutorial,
@@ -124,12 +129,17 @@ static func weapon_cards() -> Array[CardDef]:
 
 static func money() -> int:
 	ensure_loaded()
+	if _active_mode == "arcade":
+		return _arcade_run_money
 	return _money
 
 
 static func add_money(amount: int) -> void:
 	ensure_loaded()
-	_money = maxi(0, _money + amount)
+	if _active_mode == "arcade":
+		_arcade_run_money = maxi(0, _arcade_run_money + amount)
+	else:
+		_money = maxi(0, _money + amount)
 	save()
 
 
@@ -137,9 +147,14 @@ static func spend_money(amount: int) -> bool:
 	ensure_loaded()
 	if amount <= 0:
 		return true
-	if _money < amount:
-		return false
-	_money -= amount
+	if _active_mode == "arcade":
+		if _arcade_run_money < amount:
+			return false
+		_arcade_run_money -= amount
+	else:
+		if _money < amount:
+			return false
+		_money -= amount
 	save()
 	return true
 
@@ -281,30 +296,40 @@ static func toggle_consumable_selected(consumable_id: String) -> bool:
 
 static func has_saved_run() -> bool:
 	ensure_loaded()
-	return not _saved_run.is_empty()
+	if _active_mode == "arcade":
+		return not _arcade_saved_run.is_empty()
+	return not _campaign_saved_run.is_empty()
 
 
 static func load_saved_run() -> Dictionary:
 	ensure_loaded()
-	return _saved_run.duplicate(true)
+	if _active_mode == "arcade":
+		return _arcade_saved_run.duplicate(true)
+	return _campaign_saved_run.duplicate(true)
 
 
 static func save_run(state: Dictionary) -> void:
 	ensure_loaded()
-	_saved_run = state.duplicate(true)
+	if _active_mode == "arcade":
+		_arcade_saved_run = state.duplicate(true)
+	else:
+		_campaign_saved_run = state.duplicate(true)
 	save()
 
 
 static func clear_saved_run() -> void:
 	ensure_loaded()
-	if _saved_run.is_empty():
-		return
-	_saved_run.clear()
+	if _active_mode == "arcade":
+		_arcade_saved_run.clear()
+	else:
+		_campaign_saved_run.clear()
 	save()
 
 
 static func _set_default_inventory() -> void:
 	_money = 10
+	_arcade_run_money = 0
+	_active_mode = "campaign"
 	_weapon_ids.clear()
 	for id in ["basic_rock", "basic_paper", "basic_scissors"]:
 		for _i in range(3):
@@ -314,6 +339,8 @@ static func _set_default_inventory() -> void:
 	_purchased_item_ids.clear()
 	_shop_reset_block = -1
 	_shown_tutorial = false
+	_campaign_saved_run.clear()
+	_arcade_saved_run.clear()
 
 
 static func _normalize_selected_weapon_indices() -> void:
@@ -399,4 +426,21 @@ static func has_shown_tutorial() -> bool:
 static func mark_tutorial_shown() -> void:
 	ensure_loaded()
 	_shown_tutorial = true
+	save()
+
+
+static func get_active_mode() -> String:
+	ensure_loaded()
+	return _active_mode
+
+
+static func set_active_mode(mode: String) -> void:
+	ensure_loaded()
+	_active_mode = mode
+	save()
+
+
+static func reset_arcade_run_money() -> void:
+	ensure_loaded()
+	_arcade_run_money = 0
 	save()

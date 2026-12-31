@@ -12,6 +12,7 @@ const PANEL_TEXTURE := preload("res://assets/ui/panel-window.png")
 const STAR_CRUSH_FONT := preload("res://fonts/Star Crush.otf")
 const PIXEL_FRAME_SCRIPT := preload("res://scripts/ui/PixelFramePanel.gd")
 const STRATEGY_EVALUATOR := preload("res://scripts/game/enemy/EnemyStrategyEvaluator.gd")
+const PlayerStorageData = preload("res://scripts/data/PlayerStorage.gd")
 
 # Detailed, human-readable explanation of each enemy strategy. Keyed by strategy_id.
 const STRATEGY_DETAILS := {
@@ -167,7 +168,10 @@ func _tween_help_button(target_scale: Vector2, duration: float) -> void:
 func set_progress(trial_current: int, trial_total: int, clash: int) -> void:
 	if not trial_value: trial_value = %TrialValue
 	if not clash_value: clash_value = %ClashValue
-	trial_value.text = "%d / %d" % [trial_current, trial_total]
+	if PlayerStorageData.get_active_mode() == "arcade":
+		trial_value.text = str(trial_current)
+	else:
+		trial_value.text = "%d / %d" % [trial_current, trial_total]
 	clash_value.text = str(clash)
 
 func set_money(amount: int) -> void:

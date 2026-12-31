@@ -149,7 +149,16 @@ func _initialize_first_battle() -> void:
 	_update_labels()
 	var upgrade_count := clampi(stage_number - 1, 0, 9)
 	var selected_enemy := _select_stage_enemy(upgrade_count)
-	deck_manager.assigned_deck = PlayerStorageData.selected_weapon_cards()
+	if PlayerStorageData.get_active_mode() == "arcade":
+		var basic_deck: Array[CardDef] = []
+		var weapon_catalog = load("res://scripts/data/WeaponCatalog.gd")
+		for i in range(3):
+			basic_deck.append(weapon_catalog.create_basic(CardDef.CardType.ROCK))
+			basic_deck.append(weapon_catalog.create_basic(CardDef.CardType.PAPER))
+			basic_deck.append(weapon_catalog.create_basic(CardDef.CardType.SCISSORS))
+		deck_manager.assigned_deck = basic_deck
+	else:
+		deck_manager.assigned_deck = PlayerStorageData.selected_weapon_cards()
 	deck_manager.deck_blueprint.clear()
 	deck_manager.setup_starting_deck()
 	# Restore exact pile distribution if we have a saved run
@@ -355,13 +364,24 @@ func _end_battle() -> void:
 
 	battle_ended.emit(winner)
 	if winner == "Player":
-		if RunConfigData.is_final_stage(stage_number):
-			boss_victory.emit(_run_money_earned)
-			_is_animating = false
-			return
-		consumable_shelf.show_level_complete(bonus_text)
-		stage_number += 1
-		await start_battle()
+		if PlayerStorageData.get_active_mode() == "arcade":
+			consumable_shelf.show_level_complete(bonus_text)
+			await get_tree().create_timer(1.8).timeout
+			
+			var main := get_parent()
+			if main and main.has_method("transition_to_arcade_shop"):
+				await main.transition_to_arcade_shop()
+			else:
+				stage_number += 1
+				await start_battle()
+		else:
+			if RunConfigData.is_final_stage(stage_number):
+				boss_victory.emit(_run_money_earned)
+				_is_animating = false
+				return
+			consumable_shelf.show_level_complete(bonus_text)
+			stage_number += 1
+			await start_battle()
 	else:
 		_is_animating = false
 
@@ -515,6 +535,8 @@ func _select_stage_enemy(upgrade_count: int) -> Dictionary:
 
 
 func _stock_consumables_from_storage() -> void:
+	if PlayerStorageData.get_active_mode() == "arcade":
+		return
 	var selected := PlayerStorageData.selected_consumables()
 	var counts := PlayerStorageData.consumable_counts()
 	for id in selected:
@@ -563,6 +585,8 @@ func _award_battle_money() -> void:
 
 	var total := amount + bonus
 	_run_money_earned += total
+	if PlayerStorageData.get_active_mode() == "arcade":
+		PlayerStorageData.add_money(total)
 	battle_sidebar.set_money(_run_money_earned)
 	battle_sidebar.animate_money_gain(total)
 	if sfx_manager:
@@ -581,6 +605,11 @@ func cash_out_run_money() -> int:
 
 func run_money_earned() -> int:
 	return _run_money_earned
+
+
+func update_money_display() -> void:
+	if battle_sidebar:
+		battle_sidebar.set_money(_run_money_earned)
 
 
 func get_run_state() -> Dictionary:

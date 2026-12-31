@@ -6,6 +6,7 @@ const EnemyBattleDeckData = preload("res://scripts/game/enemy/EnemyBattleDeck.gd
 const EnemyStrategyContextData = preload("res://scripts/game/enemy/EnemyStrategyContext.gd")
 const EnemyStrategyEvaluatorData = preload("res://scripts/game/enemy/EnemyStrategyEvaluator.gd")
 const WeaponCatalogData = preload("res://scripts/data/WeaponCatalog.gd")
+const PlayerStorageData = preload("res://scripts/data/PlayerStorage.gd")
 
 signal enemy_card_chosen(card: CardDef)
 signal enemy_selected(enemy_data: Dictionary)
@@ -60,12 +61,117 @@ func setup_enemy_deck(upgrade_count: int = 0) -> void:
 	if strategy_id.is_empty():
 		var definition: Resource = EnemyCatalogData.get_enemy(current_enemy_id)
 		strategy_id = definition.strategy_id
-	_deck.setup(
-		upgrade_count,
-		assigned_deck,
-		starting_hand_indices,
-		_strategy.deck_type_counts(strategy_id)
-	)
+		
+	if PlayerStorageData.get_active_mode() == "arcade":
+		var arcade_deck := _generate_arcade_enemy_deck(upgrade_count)
+		_deck.setup(
+			0,
+			arcade_deck,
+			starting_hand_indices,
+			[]
+		)
+	else:
+		_deck.setup(
+			upgrade_count,
+			assigned_deck,
+			starting_hand_indices,
+			_strategy.deck_type_counts(strategy_id)
+		)
+
+
+func _generate_arcade_enemy_deck(scaling_level: int) -> Array[CardDef]:
+	var deck: Array[CardDef] = []
+	for type in [CardDef.CardType.ROCK, CardDef.CardType.PAPER, CardDef.CardType.SCISSORS]:
+		for i in range(3):
+			deck.append(WeaponCatalogData.create_basic(type, "enemy_basic_%d_%d" % [type, i]))
+			
+	for step in range(scaling_level):
+		var roll := randi_range(1, 100)
+		if roll <= 70:
+			var rarity_roll := randi_range(1, 100)
+			var target_rarity := WeaponCatalogData.RARITY_COMMON
+			if rarity_roll <= 60:
+				target_rarity = WeaponCatalogData.RARITY_COMMON
+			elif rarity_roll <= 90:
+				target_rarity = WeaponCatalogData.RARITY_UNCOMMON
+			else:
+				target_rarity = WeaponCatalogData.RARITY_RARE
+				
+			var basic_indices: Array[int] = []
+			for idx in range(deck.size()):
+				if deck[idx].is_basic:
+					basic_indices.append(idx)
+					
+			if not basic_indices.is_empty():
+				var replace_idx: int = basic_indices.pick_random()
+				var card_type: CardDef.CardType = deck[replace_idx].card_type
+				
+				var candidates: Array[String] = []
+				for weapon_id in WeaponCatalogData._all_upgrade_ids():
+					var card: CardDef = WeaponCatalogData.create_weapon(weapon_id)
+					if card.card_type == card_type and card.rarity == target_rarity:
+						candidates.append(weapon_id)
+						
+				if candidates.is_empty():
+					for weapon_id in WeaponCatalogData._all_upgrade_ids():
+						var card: CardDef = WeaponCatalogData.create_weapon(weapon_id)
+						if card.card_type == card_type:
+							candidates.append(weapon_id)
+							
+				if not candidates.is_empty():
+					var upgraded: CardDef = WeaponCatalogData.create_weapon(candidates.pick_random())
+					upgraded.id = "enemy_%s_%d" % [upgraded.id, replace_idx]
+					deck[replace_idx] = upgraded
+			else:
+				_upgrade_random_card_in_deck(deck)
+		else:
+			_upgrade_random_card_in_deck(deck)
+			
+	return deck
+
+
+func _upgrade_random_card_in_deck(deck: Array[CardDef]) -> void:
+	var upgradeable_indices: Array[int] = []
+	for idx in range(deck.size()):
+		if not deck[idx].is_basic and deck[idx].rarity != WeaponCatalogData.RARITY_RARE:
+			upgradeable_indices.append(idx)
+			
+	if not upgradeable_indices.is_empty():
+		var upgrade_idx: int = upgradeable_indices.pick_random()
+		var card: CardDef = deck[upgrade_idx]
+		var next_rarity := WeaponCatalogData.RARITY_UNCOMMON
+		if card.rarity == WeaponCatalogData.RARITY_COMMON:
+			next_rarity = WeaponCatalogData.RARITY_UNCOMMON
+		elif card.rarity == WeaponCatalogData.RARITY_UNCOMMON:
+			next_rarity = WeaponCatalogData.RARITY_RARE
+			
+		var candidates: Array[String] = []
+		for weapon_id in WeaponCatalogData._all_upgrade_ids():
+			var c: CardDef = WeaponCatalogData.create_weapon(weapon_id)
+			if c.card_type == card.card_type and c.rarity == next_rarity:
+				candidates.append(weapon_id)
+				
+		if not candidates.is_empty():
+			var upgraded: CardDef = WeaponCatalogData.create_weapon(candidates.pick_random())
+			upgraded.id = "enemy_%s_%d" % [upgraded.id, upgrade_idx]
+			deck[upgrade_idx] = upgraded
+	else:
+		var basic_indices: Array[int] = []
+		for idx in range(deck.size()):
+			if deck[idx].is_basic:
+				basic_indices.append(idx)
+		if not basic_indices.is_empty():
+			var replace_idx: int = basic_indices.pick_random()
+			var card_type: CardDef.CardType = deck[replace_idx].card_type
+			var candidates: Array[String] = []
+			for weapon_id in WeaponCatalogData._all_upgrade_ids():
+				var c: CardDef = WeaponCatalogData.create_weapon(weapon_id)
+				if c.card_type == card_type and c.rarity == WeaponCatalogData.RARITY_COMMON:
+					candidates.append(weapon_id)
+			if not candidates.is_empty():
+				var upgraded: CardDef = WeaponCatalogData.create_weapon(candidates.pick_random())
+				upgraded.id = "enemy_%s_%d" % [upgraded.id, replace_idx]
+				deck[replace_idx] = upgraded
 
 
 func select_random_non_boss(upgrade_count: int = 0) -> Dictionary:

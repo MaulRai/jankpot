@@ -43,14 +43,7 @@ func _ready() -> void:
 
 func _on_play_button_pressed() -> void:
 	_play_sfx("click")
-	_play_button.disabled = true
-	_shop_button.disabled = true
-	_tween_button_frame(_play_frame, Vector2(1.12, 1.12), 0.09)
-	await _show_loading_screen()
-	if PlayerStorageData.has_saved_run():
-		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
-		return
-	await _switch_to_preparation()
+	_open_mode_selection()
 
 
 func _on_shop_button_pressed() -> void:
@@ -222,3 +215,186 @@ func _play_sfx(sfx_name: String, volume_offset_db: float = 0.0) -> void:
 	var manager: Node = get_tree().get_first_node_in_group("sfx_manager")
 	if manager:
 		manager.play_sfx(sfx_name, volume_offset_db)
+
+
+var _mode_select_layer: CanvasLayer
+var _mode_select_open := false
+
+func _open_mode_selection() -> void:
+	if _mode_select_open:
+		return
+	_mode_select_open = true
+	_play_button.disabled = true
+	_shop_button.disabled = true
+
+	_mode_select_layer = CanvasLayer.new()
+	_mode_select_layer.layer = 100
+	add_child(_mode_select_layer)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.005, 0.009, 0.011, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			_close_mode_selection()
+	)
+	_mode_select_layer.add_child(dim)
+
+	var window := Control.new()
+	window.custom_minimum_size = Vector2(560, 420)
+	window.size = Vector2(560, 420)
+	window.set_anchors_preset(Control.PRESET_CENTER)
+	window.offset_left = -280.0
+	window.offset_top = -210.0
+	window.offset_right = 280.0
+	window.offset_bottom = 210.0
+	window.pivot_offset = window.size * 0.5
+	_mode_select_layer.add_child(window)
+
+	var panel_tex := TextureRect.new()
+	panel_tex.texture = preload("res://assets/ui/panel-window.png")
+	panel_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	panel_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	window.add_child(panel_tex)
+
+	var vbox := VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vbox.offset_left = 40
+	vbox.offset_top = 48
+	vbox.offset_right = -40
+	vbox.offset_bottom = -48
+	vbox.add_theme_constant_override("separation", 20)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	window.add_child(vbox)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "SELECT GAME MODE"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_override("font", preload("res://fonts/Star Crush.otf"))
+	title_lbl.add_theme_font_size_override("font_size", 30)
+	title_lbl.add_theme_color_override("font_color", Color(1, 0.9, 0.55, 1.0))
+	title_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	title_lbl.add_theme_constant_override("shadow_offset_y", 3)
+	vbox.add_child(title_lbl)
+
+	# --- Campaign Button Frame ---
+	PlayerStorageData.set_active_mode("campaign")
+	var has_campaign_save := PlayerStorageData.has_saved_run()
+	var campaign_text := "CONTINUE CAMPAIGN" if has_campaign_save else "CAMPAIGN MODE"
+	
+	var campaign_frame := PixelFramePanel.new()
+	campaign_frame.custom_minimum_size = Vector2(300, 62)
+	campaign_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	campaign_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	campaign_frame.base_tint = Color(0.12, 0.07, 0.12, 1)
+	campaign_frame.frame_outline_tint = Color(1, 0.86, 0.42, 1)
+	campaign_frame.base_outline_tint = Color(0.26, 0.12, 0.2, 1)
+	campaign_frame.base_fill_tint = Color(0.12, 0.07, 0.12, 1)
+	campaign_frame.component_scale = 1.5
+	campaign_frame.top_right_corner_variant = PixelFramePanel.TopRightCornerVariant.SHINING
+	vbox.add_child(campaign_frame)
+
+	var campaign_btn := Button.new()
+	campaign_btn.text = campaign_text
+	campaign_btn.flat = true
+	campaign_btn.add_theme_font_override("font", preload("res://fonts/Star Crush.otf"))
+	campaign_btn.add_theme_font_size_override("font_size", 20)
+	campaign_btn.add_theme_color_override("font_color", Color(1.0, 0.93, 0.62, 1.0))
+	campaign_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.82, 1.0))
+	campaign_btn.add_theme_color_override("font_pressed_color", Color(0.86, 0.68, 0.3, 1.0))
+	for style in ["normal", "hover", "pressed", "focus"]:
+		campaign_btn.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	campaign_frame.add_child(campaign_btn)
+	_setup_menu_button(campaign_btn, campaign_frame)
+	campaign_btn.pressed.connect(func() -> void: _start_game_mode("campaign"))
+
+	# --- Arcade Button Frame ---
+	PlayerStorageData.set_active_mode("arcade")
+	var has_arcade_save := PlayerStorageData.has_saved_run()
+	var arcade_text := "CONTINUE ARCADE" if has_arcade_save else "ARCADE MODE"
+
+	var arcade_frame := PixelFramePanel.new()
+	arcade_frame.custom_minimum_size = Vector2(300, 62)
+	arcade_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	arcade_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	arcade_frame.base_tint = Color(0.12, 0.07, 0.12, 1)
+	arcade_frame.frame_outline_tint = Color(1, 0.86, 0.42, 1)
+	arcade_frame.base_outline_tint = Color(0.26, 0.12, 0.2, 1)
+	arcade_frame.base_fill_tint = Color(0.12, 0.07, 0.12, 1)
+	arcade_frame.component_scale = 1.5
+	arcade_frame.top_right_corner_variant = PixelFramePanel.TopRightCornerVariant.SHINING
+	vbox.add_child(arcade_frame)
+
+	var arcade_btn := Button.new()
+	arcade_btn.text = arcade_text
+	arcade_btn.flat = true
+	arcade_btn.add_theme_font_override("font", preload("res://fonts/Star Crush.otf"))
+	arcade_btn.add_theme_font_size_override("font_size", 20)
+	arcade_btn.add_theme_color_override("font_color", Color(1.0, 0.93, 0.62, 1.0))
+	arcade_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.82, 1.0))
+	arcade_btn.add_theme_color_override("font_pressed_color", Color(0.86, 0.68, 0.3, 1.0))
+	for style in ["normal", "hover", "pressed", "focus"]:
+		arcade_btn.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	arcade_frame.add_child(arcade_btn)
+	_setup_menu_button(arcade_btn, arcade_frame)
+	arcade_btn.pressed.connect(func() -> void: _start_game_mode("arcade"))
+
+	# --- Cancel Button Frame ---
+	var cancel_frame := PixelFramePanel.new()
+	cancel_frame.custom_minimum_size = Vector2(160, 48)
+	cancel_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cancel_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	cancel_frame.base_tint = Color(0.12, 0.07, 0.12, 1)
+	cancel_frame.frame_outline_tint = Color(0.86, 0.5, 0.5, 1)
+	cancel_frame.base_outline_tint = Color(0.26, 0.12, 0.2, 1)
+	cancel_frame.base_fill_tint = Color(0.12, 0.07, 0.12, 1)
+	cancel_frame.component_scale = 1.2
+	cancel_frame.top_right_corner_variant = PixelFramePanel.TopRightCornerVariant.SHINING
+	vbox.add_child(cancel_frame)
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = "CANCEL"
+	cancel_btn.flat = true
+	cancel_btn.add_theme_font_override("font", preload("res://fonts/Star Crush.otf"))
+	cancel_btn.add_theme_font_size_override("font_size", 16)
+	cancel_btn.add_theme_color_override("font_color", Color(0.95, 0.7, 0.7, 1.0))
+	for style in ["normal", "hover", "pressed", "focus"]:
+		cancel_btn.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	cancel_frame.add_child(cancel_btn)
+	_setup_menu_button(cancel_btn, cancel_frame)
+	cancel_btn.pressed.connect(_close_mode_selection)
+
+
+func _close_mode_selection() -> void:
+	_play_sfx("click")
+	if _mode_select_layer:
+		_mode_select_layer.queue_free()
+		_mode_select_layer = null
+	_mode_select_open = false
+	_play_button.disabled = false
+	_shop_button.disabled = false
+	_tween_button_frame(_play_frame, NORMAL_SCALE, 0.1)
+
+
+func _start_game_mode(mode: String) -> void:
+	_play_sfx("click")
+	PlayerStorageData.set_active_mode(mode)
+	if _mode_select_layer:
+		_mode_select_layer.queue_free()
+		_mode_select_layer = null
+	_mode_select_open = false
+	_play_button.disabled = true
+	_shop_button.disabled = true
+	await _show_loading_screen()
+	if PlayerStorageData.has_saved_run():
+		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		return
+		
+	if mode == "arcade":
+		PlayerStorageData.reset_arcade_run_money()
+		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	else:
+		await _switch_to_preparation()
